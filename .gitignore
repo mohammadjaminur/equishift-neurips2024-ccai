@@ -1,0 +1,23 @@
+# Python / Jupyter housekeeping
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+
+# Regeneratable intermediate & output artifacts.
+# Raw input data under data/{price,water,carbon,carbon_new,Price_2020,Water_carbon_2020}/
+# and data/AI_workload*.csv are intentionally tracked (small, required to reproduce).
+# Everything below is produced by running the notebooks and is excluded to keep
+# the repository small; see README.md "Regenerating results" for how to produce it.
+output/*
+!output/.gitkeep
+data/MPC/
+data/Online_ML/
+data/extended_exp/
+data/plot/
+data/results-plot/
+data/*.mat
+*.mat
+!data/Water_carbon_2020/*.mat
+*_extended_exp_*.png
+mpc_var_param_u.png

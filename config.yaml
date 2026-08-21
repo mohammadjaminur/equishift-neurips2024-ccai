@@ -1,0 +1,144 @@
+# EquiShift — reference configuration
+#
+# This file is a DOCUMENTATION artifact, not a runtime config: the notebooks in
+# this repository do not read config.yaml. It exists as the single source of
+# truth for the parameter values used to produce the paper's results, and the
+# README's "Configuration" section maps each entry below to the notebook cell
+# that sets it. If you change a value here, you must also edit the
+# corresponding notebook cell for the change to take effect.
+
+system:
+  num_locations: 10
+  # Location order used by the MAIN experiment (Section 4/5 of the paper).
+  locations_main_experiment:
+    - Texas
+    - Virginia
+    - Georgia
+    - Nevada
+    - Germany
+    - Belgium
+    - Netherlands
+    - Denmark
+    - Japan
+    - Singapore
+  # Location order used by the EXTENDED experiment (Appendix C). Same 10
+  # locations, but a different array order/spelling than the main experiment —
+  # this mismatch exists in the original notebooks; do not assume the two
+  # experiments' location arrays are index-aligned with each other.
+  locations_extended_experiment:
+    - Texas
+    - Virginia
+    - Georgia
+    - Nevada
+    - Belgium
+    - Germany
+    - Denmark
+    - Netherland
+    - Japan
+    - Singapore
+
+# Equity weight parameters (kappa_w, kappa_c in the paper; l_1, l_2 in code).
+weights:
+  main_experiment:
+    kappa_water: 60      # $/m^3   — matches Table 1 / Figure 1
+    kappa_carbon: 1500   # $/Ton   — matches Table 1 / Figure 1
+  extended_experiment:
+    # Paper Appendix C.2 states kappa_w=15 $/m^3, kappa_c=100 $/Ton, and this
+    # is what Extended-Experiment/GLB_Offline.ipynb, GLB_MPC_Exact.ipynb, and
+    # Plot_exteneded_F.ipynb use.
+    kappa_water: 15
+    kappa_carbon: 100
+    # CAVEAT: Extended-Experiment/GLB_MPC_Zero.ipynb and GLB_MPC_Error.ipynb
+    # instead hardcode l_1=50, l_2=350 — this does NOT match the paper text.
+    # Left as-is (not silently corrected); edit those two notebooks' l_1/l_2
+    # cells yourself if you need the Appendix C.2 values for the zero-lookahead
+    # and prediction-error sweeps specifically.
+    kappa_water_zero_and_error_notebooks_as_shipped: 50
+    kappa_carbon_zero_and_error_notebooks_as_shipped: 350
+
+# kappa_w / kappa_c sweep grid used by the *_Varied_Param notebooks
+# (MPC/MPC_Exact_Offline_Varied_Param.ipynb, MPC/MPC_Zero_Varied_Param.ipynb,
+# MPC/MPC_Error_Varied_Param.ipynb) — Appendix B.2 / Figure 2.
+sweep_grid:
+  kappa_water_values: [40, 60, 80, 100, 120, 140, 160]   # step 20
+  kappa_carbon_values: [500, 750, 1000, 1250, 1500, 1750, 2000, 2250, 2500]  # step 250
+
+# MPC prediction-window sweep (Appendix B.3 / Figure 3).
+prediction_window:
+  range: "2 to 24, step 2"
+
+# MPC prediction-error sweep (Appendix B.3 / Figure 3).
+prediction_error:
+  main_experiment: [0.2, 0.4, 0.6, 0.8]
+  # MPC/MPC_Error_Varied_Param.ipynb (error-window x kappa-sweep combined)
+  # only exercises a subset of the above:
+  main_experiment_varied_param_subset: [0.2, 0.4]
+  extended_experiment: [0.2, 0.4, 0.6]
+
+# Baseline GLB algorithms (Table 1) as weight-multiplier configurations of the
+# same objective (Eqn. 1 in the paper): total_cost = l_0*energy + l_1*water_term + l_2*carbon_term,
+# with f_type = "AVG" (sum/mean across locations) for every baseline below, and
+# f_type = "MAX" (minimax) for EquiShift / EquiShift-Offline only.
+baselines:
+  EquiShift:
+    description: "Proposed method — minimax water & carbon equity via MPC"
+    l0: 1
+    l1: kappa_water
+    l2: kappa_carbon
+    f_type: MAX
+  EquiShift_Offline:
+    description: "Offline oracle (full future information) for EquiShift"
+    l0: 1
+    l1: kappa_water
+    l2: kappa_carbon
+    f_type: MAX
+  EnShift:
+    description: "Pure energy-cost GLB"
+    l0: 1
+    l1: 0
+    l2: 0
+    f_type: AVG
+  WaShift:
+    description: "Pure water-footprint GLB"
+    l0: 0
+    l1: kappa_water
+    l2: 0
+    f_type: AVG
+  CaShift:
+    description: "Pure carbon-footprint GLB"
+    l0: 0
+    l1: 0
+    l2: kappa_carbon
+    f_type: AVG
+  EWShift:
+    description: "Energy + Water GLB"
+    l0: 1
+    l1: "10x kappa_water"
+    l2: 0
+    f_type: AVG
+  ECShift:
+    description: "Energy + Carbon GLB"
+    l0: 1
+    l1: 0
+    l2: "4x kappa_carbon"
+    f_type: AVG
+  ToShift:
+    description: "Joint Total GLB — energy + water + carbon"
+    l0: 1
+    l1: "5x kappa_water"
+    l2: "2x kappa_carbon"
+    f_type: AVG
+
+# Raw input data paths (relative to repo root) actually read by the included
+# notebooks. Note offline_cc.ipynb and the MPC/*.ipynb notebooks read carbon
+# data from two different folders — both are shipped in this repo.
+data_paths:
+  workload_main: data/AI_workload.csv
+  workload_extended: data/AI_workload_2020.csv
+  price_main: "data/price/{location}_Price.csv"
+  price_extended: "data/Price_2020/{location}_price_2020.csv"
+  water_main: "data/water/{location}_water.csv"
+  carbon_main_offline_solver: "data/carbon/{location}_carbon.csv"      # used by Offline_solver/offline_cc.ipynb
+  carbon_main_mpc: "data/carbon_new/{location}_carbon.csv"             # used by MPC/*.ipynb
+  water_carbon_extended: "data/Water_carbon_2020/WUE_2020_m(7,8)_loc_10_u.mat"
+  carbon_extended: "data/Water_carbon_2020/CUE_2020_m(7,8)_loc_10_u.mat"
