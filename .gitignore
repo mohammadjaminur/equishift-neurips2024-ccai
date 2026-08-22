@@ -13,7 +13,8 @@ output/*
 !output/.gitkeep
 data/MPC/
 data/Online_ML/
-data/extended_exp/
+data/extended_exp/*
+!data/extended_exp/.gitkeep
 data/plot/
 data/results-plot/
 data/*.mat

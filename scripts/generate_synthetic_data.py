@@ -13,6 +13,7 @@ Numbers produced here will NOT reproduce the paper's reported results —
 see README.md for how to point the notebooks at your own real data.
 """
 
+import hashlib
 import os
 
 import numpy as np
@@ -35,12 +36,18 @@ LOCATIONS_2020 = [
 
 MAIN_HOURS = 482          # covers the 18-day main-experiment window with margin
 PRICE_2020_HOURS = 1513   # covers the extended-experiment window with margin
-WORKLOAD_2020_HOURS = 1646
+WORKLOAD_2020_HOURS = 1645  # matches the original trace's data-row count (not header-inclusive)
 
 
 def rng_for(name: str) -> np.random.Generator:
-    """A per-file RNG so every generated file is deterministic but distinct."""
-    return np.random.default_rng(abs(hash((RNG_SEED, name))) % (2**32))
+    """A per-file RNG so every generated file is deterministic but distinct.
+
+    Uses a stable hash (not Python's built-in `hash()`, which is randomized
+    per-process by default) so repeated runs produce identical output.
+    """
+    digest = hashlib.sha256(f"{RNG_SEED}:{name}".encode()).digest()
+    seed = int.from_bytes(digest[:4], "big")
+    return np.random.default_rng(seed)
 
 
 def write_csv(path: str, df: pd.DataFrame, index: bool) -> None:
@@ -64,15 +71,6 @@ def generate_water_main():
         wue = rng.uniform(0.5, 8.0, size=MAIN_HOURS)
         df = pd.DataFrame({"Time (UTC)": times, " WUE (L/kWh)": wue})
         write_csv(os.path.join(DATA_DIR, "water", f"{loc}_water.csv"), df, index=False)
-
-
-def generate_carbon_main():
-    for loc in LOCATIONS_MAIN:
-        rng = rng_for(f"carbon_main_{loc}")
-        times = pd.date_range("2022-09-22", periods=MAIN_HOURS, freq="h").strftime("%Y-%m-%d %H")
-        carbon = rng.uniform(0.10, 0.90, size=MAIN_HOURS)
-        df = pd.DataFrame({"Time (UTC)": times, "Carbon (kg/kWh)": carbon})
-        write_csv(os.path.join(DATA_DIR, "carbon", f"{loc}_carbon.csv"), df, index=False)
 
 
 def generate_carbon_new():
@@ -167,7 +165,6 @@ def generate_water_carbon_2020_mats():
 if __name__ == "__main__":
     generate_price_main()
     generate_water_main()
-    generate_carbon_main()
     generate_carbon_new()
     generate_price_2020()
     generate_workload_main()

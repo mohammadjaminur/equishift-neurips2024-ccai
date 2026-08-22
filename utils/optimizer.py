@@ -42,7 +42,7 @@ def mpc_solver(price_all_loc, water_all_loc, carbon_all_loc,workload_trace, num_
     objective = cp.Minimize(total_cost)
     prob      = cp.Problem(objective, constraints)
     if verbose: print("Start Solving...")
-    prob.solve(verbose = verbose,max_iters=250)
+    prob.solve(verbose = verbose)
     optimal_cost   = prob.value
     # print(l_0*energy_cost.value,l_1*water_cost.value,l_2*carbon_cost.value)
     return optimal_cost,y.value
@@ -99,7 +99,7 @@ def offline_solver_cc(price_all_loc, water_all_loc, carbon_all_loc,
     prob      = cp.Problem(objective, constraints)
     if verbose:
         print("Start Solving...",' Max Iter: ',250)
-    prob.solve(verbose = verbose,max_iters=250)
+    prob.solve(verbose = verbose)
     optimal_cost   = prob.value
     print(l_0*energy_cost.value,l_1*water_cost.value,l_2*carbon_cost.value)
 
